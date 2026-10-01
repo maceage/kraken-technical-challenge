@@ -64,3 +64,6 @@ cmake-build-*/
 
 # IntelliJ build output
 out/
+
+# sqlite database
+db.sqlite3
