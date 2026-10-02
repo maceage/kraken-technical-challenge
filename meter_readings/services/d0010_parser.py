@@ -121,6 +121,7 @@ def parse_d0010_file(file_path: str | Path) -> dict:
     seen_header = False
     seen_trailer = False
     current_mpan = None
+    current_reading = None
     data_lines_counted = 0
     validation = ValidationResult(ok=True)
 
@@ -172,6 +173,20 @@ def parse_d0010_file(file_path: str | Path) -> dict:
             }
             result["groups"].append(current_mpan)
 
+        # Meter Reading Validation Result line
+        elif record_type == "032":
+            if current_reading is None:
+                validation.errors.append(
+                    f"Line {line_number}: 032 without preceding 028 Meter/Reading Type"
+                )
+                continue
+
+            current_meter_reading_validation = {
+                **fields,
+                "source_line": line_number,
+            }
+            current_reading["meter_reading_validation_result"] = current_meter_reading_validation
+
         # Site Visit Information line
         elif record_type == "027" or record_type == "029" or record_type == "033":
             current_site_info = {
@@ -200,12 +215,13 @@ def parse_d0010_file(file_path: str | Path) -> dict:
                 )
                 continue
 
-            reading = {
-                "value": try_float(fields.pop("register_reading")),
+            current_reading = {
+                "register_reading": try_float(fields.pop("register_reading")),
                 **fields,
+                "meter_reading_validation_result": {},
                 "source_line": line_number,
             }
-            current_mpan["readings"].append(reading)
+            current_mpan["readings"].append(current_reading)
 
         # File trailer line
         elif record_type == "ZPT":
