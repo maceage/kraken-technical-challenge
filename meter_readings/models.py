@@ -51,7 +51,7 @@ class MeterReadingType(models.Model): # 028
         return f"{self.meter_id} - {self.reading_type}"
 
 class MeterReadingTypeSiteVisitInformation(models.Model): # 029
-    meter_reading = models.ForeignKey(MeterReadingType, on_delete=models.CASCADE, related_name='site_visit_information')
+    meter_reading_type = models.ForeignKey(MeterReadingType, on_delete=models.CASCADE, related_name='site_visit_information')
 
     site_visit_check_code = models.CharField(max_length=2) # J0024
     additional_information = models.CharField(max_length=200, null=True, blank=True) # J0012
