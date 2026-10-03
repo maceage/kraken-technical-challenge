@@ -21,23 +21,40 @@ class FlowFile(models.Model):
     def __str__(self) -> str:
         return f"{self.file_name} ({self.batch_id})"
 
-class MeterGroup(models.Model): # 026 & 028
+class MeterGroup(models.Model): # 026
     BSC_VALIDATION_STATUS_CHOICES = [("F", "Failed"), ("U", "Not validated"), ("V", "Validated")]
 
     flow_file = models.ForeignKey(FlowFile, on_delete=models.CASCADE, related_name='groups')
 
     mpan_core = models.CharField(max_length=13) # J0003
     bsc_validation_status = models.CharField(max_length=1, choices=BSC_VALIDATION_STATUS_CHOICES) # J0022
-    meter_id = models.CharField(max_length=10) # J0004
-    reading_type = models.CharField(max_length=1) # J0171
     source_line = models.PositiveIntegerField()
-    source_028_line = models.PositiveIntegerField()
 
     class Meta:
         ordering = ['mpan_core', 'source_line']
 
     def __str__(self) -> str:
-        return f"{self.mpan_core} - {self.meter_id}"
+        return f"{self.mpan_core}"
+
+class MeterGroupSiteVisitInformation(models.Model): # 027
+    meter_group = models.ForeignKey(MeterGroup, on_delete=models.CASCADE, related_name='site_visit_information')
+
+    site_visit_check_code = models.CharField(max_length=2) # J0024
+    additional_information = models.CharField(max_length=200, null=True, blank=True) # J0012
+
+class MeterReadingType(models.Model): # 028
+    meter_id = models.CharField(max_length=10) # J0004
+    reading_type = models.CharField(max_length=1) # J0171
+    source_line = models.PositiveIntegerField()
+
+    def __str__(self) -> str:
+        return f"{self.meter_id} - {self.reading_type}"
+
+class MeterReadingTypeSiteVisitInformation(models.Model): # 029
+    meter_reading = models.ForeignKey(MeterReadingType, on_delete=models.CASCADE, related_name='site_visit_information')
+
+    site_visit_check_code = models.CharField(max_length=2) # J0024
+    additional_information = models.CharField(max_length=200, null=True, blank=True) # J0012
 
 class MeterReading(models.Model): # 030
     METER_READING_FLAG_CHOICES = [("T", "Valid"), ("F", "Suspect")]
@@ -65,9 +82,8 @@ class MeterReading(models.Model): # 030
     def __str__(self) -> str:
         return f'{self.meter_group.mpan_core} - {self.meter_register_id} @ {self.reading_date_time} - {self.register_reading}'
 
-class SiteVisitInformation(models.Model): # 027 & 029 & 033
-    meter_group = models.ForeignKey(MeterGroup, null=True, on_delete=models.CASCADE, related_name='site_visit_information')
-    meter_reading = models.ForeignKey(MeterReading, null=True, on_delete=models.CASCADE, related_name='site_visit_information')
+class MeterReadingSiteVisitInformation(models.Model): # 033
+    meter_reading = models.ForeignKey(MeterReading, on_delete=models.CASCADE, related_name='site_visit_information')
 
     site_visit_check_code = models.CharField(max_length=2) # J0024
     additional_information = models.CharField(max_length=200, null=True, blank=True) # J0012

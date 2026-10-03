@@ -114,13 +114,13 @@ def parse_d0010_file(file_path: str | Path) -> dict:
         "header": {},
         "trailer": {},
         "groups": [],
-        "site_visit_info": [],
         "validation": None
     }
 
     seen_header = False
     seen_trailer = False
     current_mpan = None
+    current_meter_reading_type = None
     current_reading = None
     data_lines_counted = 0
     validation = ValidationResult(ok=True)
@@ -166,34 +166,21 @@ def parse_d0010_file(file_path: str | Path) -> dict:
             current_mpan = {
                 "mpan_core": fields["mpan_core"],
                 "bsc_validation_status": fields["bsc_validation_status"],
-                "meter_id": "",  # Will be filled by 028
-                "reading_type": "",
-                "readings": [],
+                "site_visit_information": [],
+                "meter_reading_types": [],
                 "source_line": line_number,
             }
+
             result["groups"].append(current_mpan)
 
-        # Meter Reading Validation Result line
-        elif record_type == "032":
-            if current_reading is None:
-                validation.errors.append(
-                    f"Line {line_number}: 032 without preceding 028 Meter/Reading Type"
-                )
-                continue
-
-            current_meter_reading_validation = {
-                **fields,
-                "source_line": line_number,
-            }
-            current_reading["meter_reading_validation_result"] = current_meter_reading_validation
-
-        # Site Visit Information line
-        elif record_type == "027" or record_type == "029" or record_type == "033":
+        # MPAN Cores Site Visit Information line
+        elif record_type == "027":
             current_site_info = {
                 **fields,
                 "source_line": line_number,
             }
-            result["site_visit_info"].append(current_site_info)
+
+            current_mpan["site_visit_information"].append(current_site_info)
 
         # Meter/Reading Type line
         elif record_type == "028":
@@ -203,9 +190,24 @@ def parse_d0010_file(file_path: str | Path) -> dict:
                 )
                 continue
 
-            current_mpan["meter_id"] = fields["meter_id"]
-            current_mpan["reading_type"] = fields["reading_type"]
-            current_mpan["source_028_line"] = line_number
+            current_meter_reading_type = {
+                "meter_id": fields["meter_id"],
+                "reading_type": fields["reading_type"],
+                "site_visit_information": [],
+                "register_readings": [],
+                "source_line": line_number,
+            }
+
+            current_mpan["meter_reading_types"].append(current_meter_reading_type)
+
+        # Meter/Reading Type Site Visit Information line
+        elif record_type == "027":
+            current_site_info = {
+                **fields,
+                "source_line": line_number,
+            }
+
+            current_meter_reading_type["site_visit_information"].append(current_site_info)
 
         # Register Reading line
         elif record_type == "030":
@@ -219,9 +221,35 @@ def parse_d0010_file(file_path: str | Path) -> dict:
                 "register_reading": try_float(fields.pop("register_reading")),
                 **fields,
                 "meter_reading_validation_result": {},
+                "site_visit_information": [],
                 "source_line": line_number,
             }
-            current_mpan["readings"].append(current_reading)
+
+            current_meter_reading_type["register_readings"].append(current_reading)
+
+        # Meter Reading Validation Result line
+        elif record_type == "032":
+            if current_reading is None:
+                validation.errors.append(
+                    f"Line {line_number}: 032 without preceding 028 Meter/Reading Type"
+                )
+                continue
+
+            current_meter_reading_validation = {
+                **fields,
+                "source_line": line_number,
+            }
+
+            current_reading["meter_reading_validation_result"] = current_meter_reading_validation
+
+        # Meter Reading Site Visit Information line
+        elif record_type == "033":
+            current_site_info = {
+                **fields,
+                "source_line": line_number,
+            }
+
+            current_reading["site_visit_information"].append(current_site_info)
 
         # File trailer line
         elif record_type == "ZPT":
@@ -249,9 +277,21 @@ def parse_d0010_file(file_path: str | Path) -> dict:
 
     # Validate trailer record count
     expected_record_count = try_float(result["trailer"].get("record_count"))
-    mpan_count = len([item for item in result["groups"] if item["mpan_core"] and item["meter_id"]])
-    readings_count = sum(len(g["readings"]) for g in result["groups"])
-    actual_record_count = mpan_count + readings_count + len(result["groups"]) + len(result["site_visit_info"])
+    actual_record_count = 0
+
+    for group in result.get("groups", []):
+        actual_record_count += 1
+        actual_record_count += len(group.get("site_visit_information", []))
+
+        for rtype in group.get("meter_reading_types", []):
+            actual_record_count += 1
+            actual_record_count += len(rtype.get("site_visit_information", []))
+
+            for reading in rtype.get('register_readings', []):
+                actual_record_count += 1
+                if rtype.get("meter_reading_validation_result"):
+                    actual_record_count += 1
+                actual_record_count += len(reading.get("site_visit_information", []))
 
     if expected_record_count is not None and int(expected_record_count) != actual_record_count:
         validation.errors.append(
