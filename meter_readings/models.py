@@ -48,7 +48,7 @@ class MeterReading(models.Model): # 030
     meter_register_id = models.CharField(max_length=2) # J0010
     reading_date_time = models.DateTimeField() # J0016
     register_reading = models.DecimalField(max_digits=9, decimal_places=1) # J0040
-    md_reset_date_time = models.DateTimeField(blank=True) # J0044
+    md_reset_date_time = models.DateTimeField(null=True, blank=True) # J0044
     number_of_md_resets = models.CharField(max_length=3, blank=True) # J1013
     meter_reading_flag = models.CharField(max_length=2, blank=True, choices=METER_READING_FLAG_CHOICES) # J0045
     reading_method = models.CharField(max_length=1, choices=READING_METHOD_CHOICES) # J1888
