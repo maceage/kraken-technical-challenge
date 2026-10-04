@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-SEPERATOR = "|"
+SEPARATOR_CHAR = "|"
 
 FIELD_LAYOUTS = {
     "ZHV": [                            # File header
@@ -50,6 +50,7 @@ FIELD_LAYOUTS = {
         "reading_method"                # Reading Method
     ],
     "032": [                            # Meter Reading Validation Result
+        "record_type",                  # 032
         "meter_reading_reason_code",    # Meter Reading Reason Code
         "meter_reading_status"          # Meter Reading Status
     ],
@@ -76,7 +77,7 @@ class ValidationResult:
 
 def parse_record(line):
     """Split pipe-delimited line into named fields"""
-    parts = [part.strip() for part in line.split(SEPERATOR)]
+    parts = [part.strip() for part in line.split(SEPARATOR_CHAR)]
 
     # Remove trailing empty from final pipe
     if parts and parts[-1] == "":
@@ -201,7 +202,7 @@ def parse_d0010_file(file_path: str | Path) -> dict:
             current_mpan["meter_reading_types"].append(current_meter_reading_type)
 
         # Meter/Reading Type Site Visit Information line
-        elif record_type == "027":
+        elif record_type == "029":
             current_site_info = {
                 **fields,
                 "source_line": line_number,
@@ -211,7 +212,7 @@ def parse_d0010_file(file_path: str | Path) -> dict:
 
         # Register Reading line
         elif record_type == "030":
-            if current_mpan is None:
+            if current_meter_reading_type is None:
                 validation.errors.append(
                     f"Line {line_number}: detail record with no preceding group header"
                 )
@@ -255,8 +256,6 @@ def parse_d0010_file(file_path: str | Path) -> dict:
         elif record_type == "ZPT":
             if seen_trailer:
                 validation.errors.append(f"Line {line_number}: duplicate file trailer (ZPT)")
-            if line_number != len(lines):
-                validation.errors.append(f"Line {line_number}: ZPT should be last record")
             seen_trailer = True
             result["trailer"] = fields
 
