@@ -12,6 +12,12 @@ Install project dependencies:
 pip install -r requirements.txt
 ```
 
+Run tests:
+
+```bash
+pytest
+```
+
 Import sample data:
 
 ```bash
