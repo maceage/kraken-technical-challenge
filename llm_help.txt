@@ -5,3 +5,4 @@ Create Django management command script example
 Recreate script using pipe separator instead
 Create script using sample file
 Create unit tests for D0010 parser
+Create integration tests for D0010 parser
