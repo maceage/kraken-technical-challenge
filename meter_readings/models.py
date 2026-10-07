@@ -5,14 +5,14 @@ class FlowFile(models.Model):
     record_type = models.CharField(max_length=3)
     batch_id = models.CharField(max_length=10)
     flow_ref = models.CharField(max_length=8)
-    unknown_1 = models.CharField(max_length=1)
+    unknown_1 = models.CharField(max_length=1)  # No idea what the value is this field??
     sender = models.CharField(max_length=4)
-    unknown_2 = models.CharField(max_length=1)
+    unknown_2 = models.CharField(max_length=1)  # No idea what the value is this field??
     recipient = models.CharField(max_length=4)
     timestamp = models.DateTimeField()
-    unknown_3 = models.CharField(max_length=1)
-    unknown_4 = models.CharField(max_length=1)
-    unknown_5 = models.CharField(max_length=1)
+    unknown_3 = models.CharField(max_length=1)  # No idea what the value is this field??
+    unknown_4 = models.CharField(max_length=1)  # No idea what the value is this field??
+    unknown_5 = models.CharField(max_length=1)  # No idea what the value is this field??
     operator = models.CharField(max_length=4)
     parsed_at = models.DateTimeField(auto_now_add=True)
     validation_ok = models.BooleanField(default=False)
