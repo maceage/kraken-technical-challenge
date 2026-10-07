@@ -1,6 +1,6 @@
 import logging
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -12,8 +12,6 @@ from meter_readings.models import *
 from meter_readings.services.d0010_parser import parse_d0010_file
 
 logger = logging.getLogger(__name__)
-
-LOCAL_TZ = ZoneInfo("Australia/Melbourne")
 
 class Command(BaseCommand):
     help = "Parse a pipe-delimited D0010 flow file and store its contents."
@@ -94,7 +92,7 @@ class Command(BaseCommand):
             # (month 13, day 32, hour 25...)
             return None
 
-        return dt.replace(tzinfo=LOCAL_TZ)
+        return dt.replace(tzinfo=timezone.utc)
 
     def _persist(self, parsed: dict, path: Path) -> FlowFile:
         header = parsed["header"]
