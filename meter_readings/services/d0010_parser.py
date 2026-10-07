@@ -318,7 +318,7 @@ def parse_d0010_file(file_path: str | Path) -> dict:
     return result
 
 if __name__ == "__main__":
-    input_file = Path(__file__).parent / "../../D0010_sample.txt"
+    input_file = Path(__file__).parent / "../tests/fixtures/D0010_sample.txt"
 
     parse_result = parse_d0010_file(input_file)
 
